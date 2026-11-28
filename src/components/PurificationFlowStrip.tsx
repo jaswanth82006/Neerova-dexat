@@ -1,16 +1,20 @@
 import { ArrowRight, CheckCircle2, Lock, RefreshCw, ShieldAlert, Unlock } from 'lucide-react';
-import type { SystemEvaluation, ViewMode, WaterReadings } from '../utils/waterQuality';
+import type { PurificationStage, SystemEvaluation, WaterReadings } from '../utils/waterQuality';
 
 interface PurificationFlowStripProps {
   evaluation: SystemEvaluation;
   readings: WaterReadings;
-  viewMode: ViewMode;
+  onSelectStage: (stageId: PurificationStage['id']) => void;
+  onSelectValve: () => void;
+  onSelectRecirculation: () => void;
 }
 
 export function PurificationFlowStrip({
   evaluation,
   readings,
-  viewMode,
+  onSelectStage,
+  onSelectValve,
+  onSelectRecirculation,
 }: PurificationFlowStripProps) {
   const { stages, tapValve, recirculationLoop } = evaluation;
 
@@ -25,7 +29,7 @@ export function PurificationFlowStrip({
             Live Purification &amp; Valve Status
           </h2>
           <p className="text-sm text-slate-600">
-            4-stage filtration pipeline protecting clean water output
+            Tap any stage or valve for hardware diagnostics
           </p>
         </div>
 
@@ -33,14 +37,6 @@ export function PurificationFlowStrip({
           <span className="font-semibold text-blue-700">
             Flow: {readings.flowRateLpm.toFixed(1)} L/min
           </span>
-          {viewMode === 'detailed' && (
-            <>
-              <span aria-hidden="true" className="text-slate-300">|</span>
-              <span>Intake TDS: {readings.rawIntakeTds} ppm</span>
-              <span aria-hidden="true" className="text-slate-300">|</span>
-              <span>UV Dose: {readings.uvDoseMj.toFixed(1)} mJ/cm²</span>
-            </>
-          )}
         </div>
       </div>
 
@@ -54,13 +50,16 @@ export function PurificationFlowStrip({
 
             return (
               <div key={stage.id} className="flex items-center gap-2">
-                <div
-                  className={`flex-1 h-full rounded-xl border p-3.5 transition-colors duration-200 ${
+                <button
+                  type="button"
+                  onClick={() => onSelectStage(stage.id)}
+                  aria-label={`${stage.name}: ${stage.shortRole}. Click for stage details`}
+                  className={`text-left flex-1 h-full rounded-xl border p-3.5 transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
                     isActive
-                      ? 'bg-emerald-50/60 border-emerald-200'
+                      ? 'bg-emerald-50/60 border-emerald-200 hover:bg-emerald-50 hover:border-emerald-300'
                       : isRecirculating
-                        ? 'bg-amber-50/70 border-amber-200'
-                        : 'bg-slate-50 border-slate-200'
+                        ? 'bg-amber-50/70 border-amber-200 hover:bg-amber-50 hover:border-amber-300'
+                        : 'bg-slate-50 border-slate-200 hover:bg-slate-100 hover:border-slate-300'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
@@ -70,19 +69,19 @@ export function PurificationFlowStrip({
                     {isActive && (
                       <CheckCircle2
                         className="w-4 h-4 text-emerald-600 shrink-0"
-                        aria-label="Active and clean"
+                        aria-hidden="true"
                       />
                     )}
                     {isRecirculating && (
                       <RefreshCw
                         className="w-4 h-4 text-amber-600 animate-spin shrink-0"
-                        aria-label="Re-filtering"
+                        aria-hidden="true"
                       />
                     )}
                     {!isActive && !isRecirculating && (
                       <ShieldAlert
                         className="w-4 h-4 text-red-600 shrink-0"
-                        aria-label="Halted for safety"
+                        aria-hidden="true"
                       />
                     )}
                   </div>
@@ -90,12 +89,7 @@ export function PurificationFlowStrip({
                   <p className="mt-0.5 text-xs text-slate-600 leading-snug">
                     {stage.shortRole}
                   </p>
-                  {viewMode === 'detailed' && (
-                    <p className="mt-2 pt-2 border-t border-slate-200/70 text-[11px] font-mono text-slate-600">
-                      {stage.detailMetric}
-                    </p>
-                  )}
-                </div>
+                </button>
 
                 {idx < stages.length - 1 && (
                   <ArrowRight
@@ -112,19 +106,19 @@ export function PurificationFlowStrip({
 
         {/* Clean Water Tap Valve + Recirculation Loop */}
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-1 gap-3 xl:w-64 shrink-0">
-          {/* Clean Water Tap Valve */}
-          <div
+          <button
+            type="button"
+            onClick={onSelectValve}
             data-testid="valve-status-indicator"
-            className={`rounded-xl border p-3.5 flex items-center justify-between gap-3 ${
+            aria-label={`Clean Water Tap Valve is ${tapValve}. Click for valve details`}
+            className={`text-left rounded-xl border p-3.5 flex items-center justify-between gap-3 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
               tapValve === 'OPEN'
-                ? 'bg-emerald-50 border-emerald-200'
-                : 'bg-red-50 border-red-200'
+                ? 'bg-emerald-50 border-emerald-200 hover:border-emerald-300'
+                : 'bg-red-50 border-red-200 hover:border-red-300'
             }`}
           >
             <div className="min-w-0">
-              <p className="text-xs font-medium text-slate-600">
-                Clean Water Tap Valve {viewMode === 'detailed' ? '(V1)' : ''}
-              </p>
+              <p className="text-xs font-medium text-slate-600">Clean Water Tap Valve</p>
               <p
                 className={`text-base font-extrabold tracking-tight font-mono ${
                   tapValve === 'OPEN' ? 'text-emerald-700' : 'text-red-700'
@@ -143,21 +137,21 @@ export function PurificationFlowStrip({
             >
               {tapValve === 'OPEN' ? <Unlock className="w-5 h-5" /> : <Lock className="w-5 h-5" />}
             </div>
-          </div>
+          </button>
 
-          {/* Recirculation Loop */}
-          <div
+          <button
+            type="button"
+            onClick={onSelectRecirculation}
             data-testid="recirculation-status-indicator"
-            className={`rounded-xl border p-3.5 flex items-center justify-between gap-3 ${
+            aria-label={`Recirculation Loop is ${recirculationLoop}. Click for pump details`}
+            className={`text-left rounded-xl border p-3.5 flex items-center justify-between gap-3 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600 ${
               recirculationLoop === 'ACTIVE'
-                ? 'bg-amber-50 border-amber-300'
-                : 'bg-slate-50 border-slate-200'
+                ? 'bg-amber-50 border-amber-300 hover:border-amber-400'
+                : 'bg-slate-50 border-slate-200 hover:border-slate-300'
             }`}
           >
             <div className="min-w-0">
-              <p className="text-xs font-medium text-slate-600">
-                Recirculation Loop {viewMode === 'detailed' ? '(P2)' : ''}
-              </p>
+              <p className="text-xs font-medium text-slate-600">Recirculation Loop</p>
               <p
                 className={`text-base font-extrabold tracking-tight font-mono ${
                   recirculationLoop === 'ACTIVE' ? 'text-amber-800' : 'text-slate-700'
@@ -178,7 +172,7 @@ export function PurificationFlowStrip({
                 className={`w-5 h-5 ${recirculationLoop === 'ACTIVE' ? 'animate-spin' : ''}`}
               />
             </div>
-          </div>
+          </button>
         </div>
       </div>
     </section>

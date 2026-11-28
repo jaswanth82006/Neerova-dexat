@@ -1,5 +1,6 @@
 import { ChevronRight, Droplets, Lock, Unlock } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { DetailModal, type DetailPopupTarget } from './components/DetailModal';
 import { HeroSafetyBanner } from './components/HeroSafetyBanner';
 import { IotTelemetryBar } from './components/IotTelemetryBar';
 import { MaintenanceAndLogs } from './components/MaintenanceAndLogs';
@@ -24,7 +25,6 @@ import {
   type SafetyState,
   type SparklineHistory,
   type TankStatus,
-  type ViewMode,
 } from './utils/waterQuality';
 
 function formatCurrentClock(): string {
@@ -36,8 +36,8 @@ function formatCurrentClock(): string {
 
 export default function App() {
   const [activeScenario, setActiveScenario] = useState<SafetyState>('safe');
-  const [viewMode, setViewMode] = useState<ViewMode>('simple');
   const [mobileTab, setMobileTab] = useState<MobileTab>('overview');
+  const [detailTarget, setDetailTarget] = useState<DetailPopupTarget | null>(null);
   const [isMuted, setIsMuted] = useState<boolean>(false);
   const [isLiveStreaming, setIsLiveStreaming] = useState<boolean>(true);
   const [tick, setTick] = useState<number>(0);
@@ -164,19 +164,18 @@ export default function App() {
       <TopNav
         isMuted={isMuted}
         onToggleMute={() => setIsMuted((prev) => !prev)}
-        viewMode={viewMode}
-        onChangeViewMode={setViewMode}
         lastUpdatedText={lastUpdatedText}
       />
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6">
-        {/* IoT Node Telemetry Bar: always visible on desktop, shown inside Purifier & IoT tab on mobile */}
+        {/* IoT Node Telemetry Bar */}
         <div className={mobileTab === 'system' ? 'block' : 'hidden md:block'}>
           <IotTelemetryBar
             telemetry={iotTelemetry}
             isLiveStreaming={isLiveStreaming}
             onToggleStream={() => setIsLiveStreaming((prev) => !prev)}
             onPollNow={handlePollNow}
+            onInspectNode={() => setDetailTarget({ type: 'iot' })}
           />
         </div>
 
@@ -192,12 +191,16 @@ export default function App() {
           <MetricsGrid
             metrics={evaluation.metrics}
             sparklines={sparklines}
-            viewMode={viewMode}
+            onSelectMetric={(metricId) => setDetailTarget({ type: 'metric', metricId })}
           />
 
-          {/* Compact Mobile Quick Summary Card (Tap Valve + Tank + IoT Node jump) */}
+          {/* Compact Mobile Quick Summary Card */}
           <div className="md:hidden bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => setDetailTarget({ type: 'valve' })}
+              className="flex items-center gap-3 min-w-0 text-left cursor-pointer"
+            >
               <div
                 className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
                   evaluation.tapValve === 'OPEN'
@@ -221,7 +224,7 @@ export default function App() {
                   <span>Tank {tank.percentFull}% ({tank.litersAvailable} L)</span>
                 </p>
               </div>
-            </div>
+            </button>
 
             <button
               type="button"
@@ -234,35 +237,39 @@ export default function App() {
           </div>
         </div>
 
-        {/* System Section: Purification Pipeline + Maintenance/Tank */}
+        {/* System Section: Purification Pipeline */}
         <div className={mobileTab === 'system' ? 'space-y-4 sm:space-y-6' : 'hidden md:block space-y-6'}>
           <PurificationFlowStrip
             evaluation={evaluation}
             readings={readings}
-            viewMode={viewMode}
+            onSelectStage={(stageId) => setDetailTarget({ type: 'stage', stageId })}
+            onSelectValve={() => setDetailTarget({ type: 'valve' })}
+            onSelectRecirculation={() => setDetailTarget({ type: 'recirculation' })}
           />
         </div>
 
-        {/* Maintenance & Logs Split: on mobile, split Tank/Filters into 'system' and Logs into 'history' */}
+        {/* Desktop Maintenance & Logs Split */}
         <div className="hidden md:block">
           <MaintenanceAndLogs
             tank={tank}
             filters={filters}
             logs={logs}
-            viewMode={viewMode}
-            onTriggerFlush={handleTriggerFlush}
+            onSelectTank={() => setDetailTarget({ type: 'tank' })}
+            onSelectFilter={(filterId) => setDetailTarget({ type: 'filter', filterId })}
+            onSelectLog={(logId) => setDetailTarget({ type: 'log', logId })}
           />
         </div>
 
-        {/* Mobile-only targeted Maintenance (when System tab active) or Logs (when History tab active) */}
+        {/* Mobile-only Maintenance (when System tab active) */}
         {mobileTab === 'system' && (
           <div className="md:hidden">
             <MaintenanceAndLogs
               tank={tank}
               filters={filters}
               logs={logs}
-              viewMode={viewMode}
-              onTriggerFlush={handleTriggerFlush}
+              onSelectTank={() => setDetailTarget({ type: 'tank' })}
+              onSelectFilter={(filterId) => setDetailTarget({ type: 'filter', filterId })}
+              onSelectLog={(logId) => setDetailTarget({ type: 'log', logId })}
               mobileSection="maintenance"
             />
           </div>
@@ -279,8 +286,9 @@ export default function App() {
               tank={tank}
               filters={filters}
               logs={logs}
-              viewMode={viewMode}
-              onTriggerFlush={handleTriggerFlush}
+              onSelectTank={() => setDetailTarget({ type: 'tank' })}
+              onSelectFilter={(filterId) => setDetailTarget({ type: 'filter', filterId })}
+              onSelectLog={(logId) => setDetailTarget({ type: 'log', logId })}
               mobileSection="logs"
             />
           </div>
@@ -302,6 +310,18 @@ export default function App() {
         activeTab={mobileTab}
         onChangeTab={setMobileTab}
         hasAlertBadge={activeScenario === 'unsafe'}
+      />
+
+      <DetailModal
+        target={detailTarget}
+        onClose={() => setDetailTarget(null)}
+        evaluation={evaluation}
+        readings={readings}
+        tank={tank}
+        filters={filters}
+        logs={logs}
+        iotTelemetry={iotTelemetry}
+        onTriggerFlush={handleTriggerFlush}
       />
     </div>
   );

@@ -2,18 +2,17 @@ import {
   AlertCircle,
   AlertTriangle,
   CheckCircle2,
-  Droplet,
   Eye,
   FlaskConical,
   Layers,
   Thermometer,
 } from 'lucide-react';
-import type { EvaluatedMetric, SparklineHistory, ViewMode } from '../utils/waterQuality';
+import type { EvaluatedMetric, SparklineHistory } from '../utils/waterQuality';
 
 interface MetricsGridProps {
   metrics: EvaluatedMetric[];
   sparklines: SparklineHistory;
-  viewMode: ViewMode;
+  onSelectMetric: (metricId: EvaluatedMetric['id']) => void;
 }
 
 function getMetricIcon(id: EvaluatedMetric['id']) {
@@ -69,7 +68,7 @@ function MiniSparkline({ values, strokeColor }: { values: number[]; strokeColor:
   );
 }
 
-export function MetricsGrid({ metrics, sparklines, viewMode }: MetricsGridProps) {
+export function MetricsGrid({ metrics, sparklines, onSelectMetric }: MetricsGridProps) {
   return (
     <section aria-label="Core water quality metrics">
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
@@ -125,13 +124,16 @@ export function MetricsGrid({ metrics, sparklines, viewMode }: MetricsGridProps)
           const safeZoneColor = isTemp ? 'bg-blue-100' : 'bg-emerald-100';
 
           return (
-            <article
+            <button
               key={metric.id}
+              type="button"
+              onClick={() => onSelectMetric(metric.id)}
               data-testid={`metric-card-${metric.id}`}
-              className={`bg-white rounded-2xl border border-slate-200/80 border-t-4 ${topBorderClass} shadow-sm p-3.5 sm:p-5 flex flex-col justify-between gap-3 transition-colors duration-200`}
+              aria-label={`${metric.label}: ${metric.valueText} ${metric.unit}, ${metric.plainLabel}. Click for detailed diagnostics`}
+              className={`text-left w-full bg-white rounded-2xl border border-slate-200/80 border-t-4 ${topBorderClass} shadow-sm hover:shadow-md hover:border-slate-300 p-3.5 sm:p-5 flex flex-col justify-between gap-3 transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600`}
             >
               {/* Top Row: Icon + Status Badge */}
-              <div className="flex items-start justify-between gap-1.5">
+              <div className="w-full flex items-start justify-between gap-1.5">
                 <div
                   className={`w-8 h-8 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center shrink-0 ${iconColorClass}`}
                   aria-hidden="true"
@@ -156,7 +158,7 @@ export function MetricsGrid({ metrics, sparklines, viewMode }: MetricsGridProps)
               </div>
 
               {/* Metric Title, Big Reading & Live Sparkline */}
-              <div>
+              <div className="w-full">
                 <h3 className="text-xs sm:text-sm font-medium text-slate-600 leading-snug truncate">
                   {metric.label}
                 </h3>
@@ -187,13 +189,8 @@ export function MetricsGrid({ metrics, sparklines, viewMode }: MetricsGridProps)
               </div>
 
               {/* Safe Range Visual Progress Bar */}
-              <div className="space-y-1.5 mt-auto">
-                <div
-                  className="relative h-2 sm:h-2.5 w-full rounded-full bg-slate-100 overflow-hidden"
-                  role="img"
-                  aria-label={`${metric.label} is ${metric.valueText} ${metric.unit}, safe range ${metric.safeRangeLabel}`}
-                >
-                  {/* Safe Zone Highlight */}
+              <div className="w-full space-y-1.5 mt-auto">
+                <div className="relative h-2 sm:h-2.5 w-full rounded-full bg-slate-100 overflow-hidden">
                   <div
                     className={`absolute top-0 bottom-0 ${safeZoneColor}`}
                     style={{
@@ -201,7 +198,6 @@ export function MetricsGrid({ metrics, sparklines, viewMode }: MetricsGridProps)
                       width: `${metric.safeBandEndPercent - metric.safeBandStartPercent}%`,
                     }}
                   />
-                  {/* Current Value Marker */}
                   <div
                     className={`absolute top-0 bottom-0 left-0 rounded-full transition-all duration-300 ${barFillClass}`}
                     style={{ width: `${metric.progressPercent}%` }}
@@ -211,18 +207,7 @@ export function MetricsGrid({ metrics, sparklines, viewMode }: MetricsGridProps)
                   <span>{isTemp ? 'Normal' : 'Safe'}: {metric.safeRangeLabel}</span>
                 </div>
               </div>
-
-              {/* Detailed View Technical Breakdown */}
-              {viewMode === 'detailed' && (
-                <div className="pt-3 border-t border-slate-100 space-y-1 text-xs text-slate-600 min-h-[68px]">
-                  <div className="flex items-center gap-1.5 font-semibold text-slate-800">
-                    <Droplet className="w-3.5 h-3.5 text-blue-500 shrink-0" aria-hidden="true" />
-                    <span className="truncate">{metric.sensorName}</span>
-                  </div>
-                  <p className="text-slate-500 leading-relaxed">{metric.technicalDetail}</p>
-                </div>
-              )}
-            </article>
+            </button>
           );
         })}
       </div>

@@ -6,6 +6,7 @@ interface IotTelemetryBarProps {
   isLiveStreaming: boolean;
   onToggleStream: () => void;
   onPollNow: () => void;
+  onInspectNode: () => void;
 }
 
 export function IotTelemetryBar({
@@ -13,6 +14,7 @@ export function IotTelemetryBar({
   isLiveStreaming,
   onToggleStream,
   onPollNow,
+  onInspectNode,
 }: IotTelemetryBarProps) {
   return (
     <section
@@ -20,8 +22,13 @@ export function IotTelemetryBar({
       data-testid="iot-telemetry-bar"
       className="bg-white rounded-2xl border border-slate-200/80 shadow-sm px-4 py-3 sm:px-5 sm:py-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3"
     >
-      {/* Hardware Telemetry Specs */}
-      <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-x-5 gap-y-2 text-xs sm:text-sm">
+      {/* Clickable Hardware Telemetry Specs */}
+      <button
+        type="button"
+        onClick={onInspectNode}
+        aria-label={`Inspect IoT node ${telemetry.nodeId} details`}
+        className="text-left rounded-xl hover:bg-slate-50 p-1.5 -m-1.5 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-x-5 gap-y-2 text-xs sm:text-sm"
+      >
         <div className="flex items-center gap-2 text-slate-800 font-semibold">
           <Cpu className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
           <span className="font-mono">{telemetry.nodeId}</span>
@@ -55,7 +62,7 @@ export function IotTelemetryBar({
           <span aria-hidden="true" className="hidden sm:inline text-slate-300">·</span>
           <span className="hidden sm:inline">Uptime {telemetry.uptimeLabel}</span>
         </div>
-      </div>
+      </button>
 
       {/* Live Stream Controls */}
       <div className="flex items-center gap-2 shrink-0">
