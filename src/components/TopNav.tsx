@@ -1,4 +1,5 @@
 import { Droplets, Volume2, VolumeX } from 'lucide-react';
+import { useState } from 'react';
 
 interface TopNavProps {
   isMuted: boolean;
@@ -6,21 +7,34 @@ interface TopNavProps {
   lastUpdatedText: string;
 }
 
+const LOGO_SRC = '/assets/aistudio/WhatsApp_Image_2026-11-28_at_6.48.50_PM_e6b9513b.jpeg';
+
 export function TopNav({
   isMuted,
   onToggleMute,
   lastUpdatedText,
 }: TopNavProps) {
+  const [logoError, setLogoError] = useState(false);
+
   return (
     <header className="bg-white border-b border-slate-200">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3">
         {/* Brand & Village Unit Location */}
         <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-          <div
-            className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm"
-            aria-hidden="true"
-          >
-            <Droplets className="w-5 h-5 sm:w-6 sm:h-6" strokeWidth={2.2} />
+          <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-white border border-slate-200/90 p-1 flex items-center justify-center shrink-0 shadow-sm overflow-hidden">
+            {logoError ? (
+              <div className="w-full h-full rounded-xl bg-emerald-600 text-white flex items-center justify-center">
+                <Droplets className="w-5 h-5" strokeWidth={2.2} aria-hidden="true" />
+              </div>
+            ) : (
+              <img
+                src={LOGO_SRC}
+                alt="NEEROVA MONITOR logo"
+                referrerPolicy="no-referrer"
+                onError={() => setLogoError(true)}
+                className="w-full h-full object-contain"
+              />
+            )}
           </div>
           <div className="min-w-0">
             <h1 className="text-base sm:text-xl font-bold tracking-tight text-slate-900 truncate">
